@@ -1,11 +1,67 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Image from '../../../components/AppImage';
 import Icon from '../../../components/AppIcon';
 import Button from '../../../components/ui/Button';
 import { XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts';
+import { electionService } from '../../../services/electionService';
 
 const CandidateModal = ({ candidate, isOpen, onClose, language }) => {
   const [activeTab, setActiveTab] = useState('overview');
+  const [electoralHistory, setElectoralHistory] = useState([]);
+  const [performanceData, setPerformanceData] = useState([]);
+  const [galleryImages, setGalleryImages] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (isOpen && candidate) {
+      fetchCandidateData();
+    }
+  }, [isOpen, candidate]);
+
+  const fetchCandidateData = async () => {
+    setLoading(true);
+    try {
+      // Fetch electoral history from election_results table
+      const electoralData = await electionService.getCandidateElectionHistory(candidate.id);
+      setElectoralHistory(electoralData || []);
+
+      // Fetch performance data
+      const performance = await electionService.getCandidatePerformanceData(candidate.id);
+      setPerformanceData(performance || []);
+
+      // For gallery images, we'll use the candidate's photo and party symbol as examples
+      const gallery = [
+        { id: 1, src: candidate.photo, caption: language === 'en' ? 'Official Photo' : 'அதிகாரபூர்வ புகைப்படம்' },
+        { id: 2, src: candidate.partySymbol, caption: language === 'en' ? 'Party Symbol' : 'கட்சி சின்னம்' }
+      ];
+      setGalleryImages(gallery);
+    } catch (error) {
+      console.error('Error fetching candidate data:', error);
+      // Fallback to static data if fetch fails
+      setElectoralHistory([
+        { year: '2021', constituency: 'Chennai Central', party: 'DMK', result: 'Won', votes: 89456, margin: 12345 },
+        { year: '2016', constituency: 'Chennai Central', party: 'DMK', result: 'Won', votes: 76543, margin: 8901 },
+        { year: '2011', constituency: 'Chennai Central', party: 'DMK', result: 'Lost', votes: 65432, margin: -3456 },
+        { year: '2006', constituency: 'Chennai South', party: 'DMK', result: 'Won', votes: 54321, margin: 5678 }
+      ]);
+      
+      setPerformanceData([
+        { year: '2006', voteShare: 45.2, turnout: 68.5 },
+        { year: '2011', voteShare: 42.8, turnout: 71.2 },
+        { year: '2016', voteShare: 48.6, turnout: 74.8 },
+        { year: '2021', voteShare: 52.3, turnout: 76.4 }
+      ]);
+      
+      setGalleryImages([
+        { id: 1, src: 'https://images.pexels.com/photos/6077326/pexels-photo-6077326.jpeg', caption: 'Campaign Rally 2021' },
+        { id: 2, src: 'https://images.pexels.com/photos/8828786/pexels-photo-8828786.jpeg', caption: 'Community Meeting' },
+        { id: 3, src: 'https://images.pexels.com/photos/8828787/pexels-photo-8828787.jpeg', caption: 'Constituency Visit' },
+        { id: 4, src: 'https://images.pexels.com/photos/6077327/pexels-photo-6077327.jpeg', caption: 'Public Address' }
+      ]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   if (!isOpen || !candidate) return null;
 
@@ -14,27 +70,6 @@ const CandidateModal = ({ candidate, isOpen, onClose, language }) => {
     { id: 'electoral', label: language === 'en' ? 'Electoral History' : 'தேர்தல் வரலாறு', icon: 'BarChart3' },
     { id: 'performance', label: language === 'en' ? 'Performance' : 'செயல்திறன்', icon: 'TrendingUp' },
     { id: 'gallery', label: language === 'en' ? 'Gallery' : 'படத்தொகுப்பு', icon: 'Image' }
-  ];
-
-  const electoralHistory = [
-    { year: '2021', constituency: 'Chennai Central', party: 'DMK', result: 'Won', votes: 89456, margin: 12345 },
-    { year: '2016', constituency: 'Chennai Central', party: 'DMK', result: 'Won', votes: 76543, margin: 8901 },
-    { year: '2011', constituency: 'Chennai Central', party: 'DMK', result: 'Lost', votes: 65432, margin: -3456 },
-    { year: '2006', constituency: 'Chennai South', party: 'DMK', result: 'Won', votes: 54321, margin: 5678 }
-  ];
-
-  const performanceData = [
-    { year: '2006', voteShare: 45.2, turnout: 68.5 },
-    { year: '2011', voteShare: 42.8, turnout: 71.2 },
-    { year: '2016', voteShare: 48.6, turnout: 74.8 },
-    { year: '2021', voteShare: 52.3, turnout: 76.4 }
-  ];
-
-  const galleryImages = [
-    { id: 1, src: 'https://images.pexels.com/photos/6077326/pexels-photo-6077326.jpeg', caption: 'Campaign Rally 2021' },
-    { id: 2, src: 'https://images.pexels.com/photos/8828786/pexels-photo-8828786.jpeg', caption: 'Community Meeting' },
-    { id: 3, src: 'https://images.pexels.com/photos/8828787/pexels-photo-8828787.jpeg', caption: 'Constituency Visit' },
-    { id: 4, src: 'https://images.pexels.com/photos/6077327/pexels-photo-6077327.jpeg', caption: 'Public Address' }
   ];
 
   const handleShare = () => {
@@ -129,57 +164,64 @@ const CandidateModal = ({ candidate, isOpen, onClose, language }) => {
       <h3 className="text-lg font-semibold text-foreground">
         {language === 'en' ? 'Electoral History' : 'தேர்தல் வரலாறு'}
       </h3>
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse">
-          <thead>
-            <tr className="border-b border-border">
-              <th className="text-left py-3 px-2 text-sm font-medium text-muted-foreground">
-                {language === 'en' ? 'Year' : 'ஆண்டு'}
-              </th>
-              <th className="text-left py-3 px-2 text-sm font-medium text-muted-foreground">
-                {language === 'en' ? 'Constituency' : 'தொகுதி'}
-              </th>
-              <th className="text-left py-3 px-2 text-sm font-medium text-muted-foreground">
-                {language === 'en' ? 'Party' : 'கட்சி'}
-              </th>
-              <th className="text-left py-3 px-2 text-sm font-medium text-muted-foreground">
-                {language === 'en' ? 'Result' : 'முடிவு'}
-              </th>
-              <th className="text-left py-3 px-2 text-sm font-medium text-muted-foreground">
-                {language === 'en' ? 'Votes' : 'வாக்குகள்'}
-              </th>
-              <th className="text-left py-3 px-2 text-sm font-medium text-muted-foreground">
-                {language === 'en' ? 'Margin' : 'வித்தியாசம்'}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {electoralHistory?.map((election, index) => (
-              <tr key={index} className="border-b border-border/50">
-                <td className="py-3 px-2 font-medium">{election?.year}</td>
-                <td className="py-3 px-2">{election?.constituency}</td>
-                <td className="py-3 px-2">{election?.party}</td>
-                <td className="py-3 px-2">
-                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                    election?.result === 'Won' ?'bg-success/10 text-success' :'bg-error/10 text-error'
-                  }`}>
-                    {election?.result === 'Won' 
-                      ? (language === 'en' ? 'Won' : 'வெற்றி') 
-                      : (language === 'en' ? 'Lost' : 'தோல்வி')
-                    }
-                  </span>
-                </td>
-                <td className="py-3 px-2">{election?.votes?.toLocaleString()}</td>
-                <td className="py-3 px-2">
-                  <span className={election?.margin > 0 ? 'text-success' : 'text-error'}>
-                    {election?.margin > 0 ? '+' : ''}{election?.margin?.toLocaleString()}
-                  </span>
-                </td>
+      
+      {loading ? (
+        <div className="flex justify-center items-center h-32">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+        </div>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse">
+            <thead>
+              <tr className="border-b border-border">
+                <th className="text-left py-3 px-2 text-sm font-medium text-muted-foreground">
+                  {language === 'en' ? 'Year' : 'ஆண்டு'}
+                </th>
+                <th className="text-left py-3 px-2 text-sm font-medium text-muted-foreground">
+                  {language === 'en' ? 'Constituency' : 'தொகுதி'}
+                </th>
+                <th className="text-left py-3 px-2 text-sm font-medium text-muted-foreground">
+                  {language === 'en' ? 'Party' : 'கட்சி'}
+                </th>
+                <th className="text-left py-3 px-2 text-sm font-medium text-muted-foreground">
+                  {language === 'en' ? 'Result' : 'முடிவு'}
+                </th>
+                <th className="text-left py-3 px-2 text-sm font-medium text-muted-foreground">
+                  {language === 'en' ? 'Votes' : 'வாக்குகள்'}
+                </th>
+                <th className="text-left py-3 px-2 text-sm font-medium text-muted-foreground">
+                  {language === 'en' ? 'Margin' : 'வித்தியாசம்'}
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {electoralHistory?.map((election, index) => (
+                <tr key={index} className="border-b border-border/50">
+                  <td className="py-3 px-2 font-medium">{election?.year}</td>
+                  <td className="py-3 px-2">{election?.constituency}</td>
+                  <td className="py-3 px-2">{election?.party}</td>
+                  <td className="py-3 px-2">
+                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                      election?.result === 'Won' ?'bg-success/10 text-success' :'bg-error/10 text-error'
+                    }`}>
+                      {election?.result === 'Won' 
+                        ? (language === 'en' ? 'Won' : 'வெற்றி') 
+                        : (language === 'en' ? 'Lost' : 'தோல்வி')
+                      }
+                    </span>
+                  </td>
+                  <td className="py-3 px-2">{election?.votes?.toLocaleString()}</td>
+                  <td className="py-3 px-2">
+                    <span className={election?.margin > 0 ? 'text-success' : 'text-error'}>
+                      {election?.margin > 0 ? '+' : ''}{election?.margin?.toLocaleString()}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 
@@ -189,55 +231,63 @@ const CandidateModal = ({ candidate, isOpen, onClose, language }) => {
         {language === 'en' ? 'Performance Analytics' : 'செயல்திறன் பகுப்பாய்வு'}
       </h3>
       
-      {/* Vote Share Trend */}
-      <div className="bg-muted/30 p-4 rounded-lg">
-        <h4 className="text-md font-medium text-foreground mb-4">
-          {language === 'en' ? 'Vote Share Trend' : 'வாக்கு பங்கு போக்கு'}
-        </h4>
-        <div className="h-64">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={performanceData}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="year" />
-              <YAxis />
-              <Tooltip />
-              <Line type="monotone" dataKey="voteShare" stroke="var(--color-primary)" strokeWidth={2} />
-            </LineChart>
-          </ResponsiveContainer>
+      {loading ? (
+        <div className="flex justify-center items-center h-64">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
         </div>
-      </div>
+      ) : (
+        <>
+          {/* Vote Share Trend */}
+          <div className="bg-muted/30 p-4 rounded-lg">
+            <h4 className="text-md font-medium text-foreground mb-4">
+              {language === 'en' ? 'Vote Share Trend' : 'வாக்கு பங்கு போக்கு'}
+            </h4>
+            <div className="h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={performanceData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="year" />
+                  <YAxis />
+                  <Tooltip />
+                  <Line type="monotone" dataKey="voteShare" stroke="var(--color-primary)" strokeWidth={2} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
 
-      {/* Key Metrics */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="text-center p-4 bg-primary/5 rounded-lg">
-          <div className="text-2xl font-bold text-primary">{candidate?.victories}</div>
-          <div className="text-sm text-muted-foreground">
-            {language === 'en' ? 'Total Wins' : 'மொத்த வெற்றிகள்'}
+          {/* Key Metrics */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="text-center p-4 bg-primary/5 rounded-lg">
+              <div className="text-2xl font-bold text-primary">{candidate?.victories}</div>
+              <div className="text-sm text-muted-foreground">
+                {language === 'en' ? 'Total Wins' : 'மொத்த வெற்றிகள்'}
+              </div>
+            </div>
+            <div className="text-center p-4 bg-success/5 rounded-lg">
+              <div className="text-2xl font-bold text-success">
+                {Math.round((candidate?.victories / candidate?.electionsContested) * 100)}%
+              </div>
+              <div className="text-sm text-muted-foreground">
+                {language === 'en' ? 'Success Rate' : 'வெற்றி விகிதம்'}
+              </div>
+            </div>
+            <div className="text-center p-4 bg-accent/5 rounded-lg">
+              <div className="text-2xl font-bold text-accent">{candidate?.electionsContested}</div>
+              <div className="text-sm text-muted-foreground">
+                {language === 'en' ? 'Elections' : 'தேர்தல்கள்'}
+              </div>
+            </div>
+            <div className="text-center p-4 bg-secondary/5 rounded-lg">
+              <div className="text-2xl font-bold text-secondary">
+                {candidate?.lastElectionYear - candidate?.politicalDebut}
+              </div>
+              <div className="text-sm text-muted-foreground">
+                {language === 'en' ? 'Years Active' : 'செயல்பட்ட ஆண்டுகள்'}
+              </div>
+            </div>
           </div>
-        </div>
-        <div className="text-center p-4 bg-success/5 rounded-lg">
-          <div className="text-2xl font-bold text-success">
-            {Math.round((candidate?.victories / candidate?.electionsContested) * 100)}%
-          </div>
-          <div className="text-sm text-muted-foreground">
-            {language === 'en' ? 'Success Rate' : 'வெற்றி விகிதம்'}
-          </div>
-        </div>
-        <div className="text-center p-4 bg-accent/5 rounded-lg">
-          <div className="text-2xl font-bold text-accent">{candidate?.electionsContested}</div>
-          <div className="text-sm text-muted-foreground">
-            {language === 'en' ? 'Elections' : 'தேர்தல்கள்'}
-          </div>
-        </div>
-        <div className="text-center p-4 bg-secondary/5 rounded-lg">
-          <div className="text-2xl font-bold text-secondary">
-            {candidate?.lastElectionYear - candidate?.politicalDebut}
-          </div>
-          <div className="text-sm text-muted-foreground">
-            {language === 'en' ? 'Years Active' : 'செயல்பட்ட ஆண்டுகள்'}
-          </div>
-        </div>
-      </div>
+        </>
+      )}
     </div>
   );
 
@@ -246,23 +296,30 @@ const CandidateModal = ({ candidate, isOpen, onClose, language }) => {
       <h3 className="text-lg font-semibold text-foreground">
         {language === 'en' ? 'Photo Gallery' : 'படத்தொகுப்பு'}
       </h3>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {galleryImages?.map((image) => (
-          <div key={image?.id} className="group relative overflow-hidden rounded-lg bg-muted">
-            <div className="aspect-video">
-              <Image
-                src={image?.src}
-                alt={image?.caption}
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-              />
+      
+      {loading ? (
+        <div className="flex justify-center items-center h-32">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {galleryImages?.map((image) => (
+            <div key={image?.id} className="group relative overflow-hidden rounded-lg bg-muted">
+              <div className="aspect-video">
+                <Image
+                  src={image?.src}
+                  alt={image?.caption}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                />
+              </div>
+              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300" />
+              <div className="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-black/60 to-transparent">
+                <p className="text-white text-sm font-medium">{image?.caption}</p>
+              </div>
             </div>
-            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300" />
-            <div className="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-black/60 to-transparent">
-              <p className="text-white text-sm font-medium">{image?.caption}</p>
-            </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 

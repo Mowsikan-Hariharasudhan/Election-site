@@ -1,31 +1,74 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Icon from '../../../components/AppIcon';
 import Button from '../../../components/ui/Button';
 import Input from '../../../components/ui/Input';
+import { electionService } from '../../../services/electionService';
 import { useLanguage } from '../../../contexts/LanguageContext';
 
 const FilterPanel = ({ filters, onFiltersChange, isOpen, onToggle }) => {
   const { language } = useLanguage();
   const [localFilters, setLocalFilters] = useState(filters);
+  const [parties, setParties] = useState([]);
+  const [constituencies, setConstituencies] = useState([]);
+  const [isLoading, setIsLoading] = useState(false);
 
-  const parties = [
-    { id: 'all', name: language === 'en' ? 'All Parties' : 'அனைத்து கட்சிகள்', color: '#64748B' },
-    { id: 'dmk', name: 'DMK', color: '#FF0000' },
-    { id: 'aiadmk', name: 'AIADMK', color: '#00FF00' },
-    { id: 'inc', name: 'INC', color: '#19AAED' },
-    { id: 'bjp', name: 'BJP', color: '#FF9933' },
-    { id: 'cpi', name: 'CPI', color: '#FF0000' },
-    { id: 'cpim', name: 'CPI(M)', color: '#CC0000' }
-  ];
+  // Fetch parties and constituencies data from backend
+  useEffect(() => {
+    const fetchData = async () => {
+      setIsLoading(true);
+      try {
+        // Fetch parties data
+        const partiesData = await electionService.getParties();
+        // Transform parties data to match the expected format
+        const transformedParties = [
+          { id: 'all', name: language === 'en' ? 'All Parties' : 'அனைத்து கட்சிகள்', color: '#64748B' },
+          ...partiesData.map(party => ({
+            id: party.short_name?.toLowerCase() || party.id,
+            name: party.short_name || party.name_en || 'Unknown Party',
+            color: party.primary_color || '#64748B'
+          }))
+        ];
+        setParties(transformedParties);
 
-  const constituencies = [
-    { id: 'all', name: language === 'en' ? 'All Constituencies' : 'அனைத்து தொகுதிகள்' },
-    { id: 'chennai-central', name: language === 'en' ? 'Chennai Central' : 'சென்னை மத்திய' },
-    { id: 'coimbatore', name: language === 'en' ? 'Coimbatore' : 'கோயம்புத்தூர்' },
-    { id: 'madurai', name: language === 'en' ? 'Madurai' : 'மதுரை' },
-    { id: 'salem', name: language === 'en' ? 'Salem' : 'சேலம்' },
-    { id: 'tiruchirappalli', name: language === 'en' ? 'Tiruchirappalli' : 'திருச்சிராப்பள்ளி' }
-  ];
+        // Fetch constituencies data
+        const constituenciesData = await electionService.getConstituencies();
+        // Transform constituencies data to match the expected format
+        const transformedConstituencies = [
+          { id: 'all', name: language === 'en' ? 'All Constituencies' : 'அனைத்து தொகுதிகள்' },
+          ...constituenciesData.map(constituency => ({
+            id: constituency.id,
+            name: language === 'en' ? constituency.name_en : constituency.name_ta
+          }))
+        ];
+        setConstituencies(transformedConstituencies);
+      } catch (error) {
+        console.error('Error fetching filter data:', error);
+        // Fallback to static data in case of error
+        setParties([
+          { id: 'all', name: language === 'en' ? 'All Parties' : 'அனைத்து கட்சிகள்', color: '#64748B' },
+          { id: 'dmk', name: 'DMK', color: '#FF0000' },
+          { id: 'aiadmk', name: 'AIADMK', color: '#00FF00' },
+          { id: 'inc', name: 'INC', color: '#19AAED' },
+          { id: 'bjp', name: 'BJP', color: '#FF9933' },
+          { id: 'cpi', name: 'CPI', color: '#FF0000' },
+          { id: 'cpim', name: 'CPI(M)', color: '#CC0000' }
+        ]);
+
+        setConstituencies([
+          { id: 'all', name: language === 'en' ? 'All Constituencies' : 'அனைத்து தொகுதிகள்' },
+          { id: 'chennai-central', name: language === 'en' ? 'Chennai Central' : 'சென்னை மத்திய' },
+          { id: 'coimbatore', name: language === 'en' ? 'Coimbatore' : 'கோயம்புத்தூர்' },
+          { id: 'madurai', name: language === 'en' ? 'Madurai' : 'மதுரை' },
+          { id: 'salem', name: language === 'en' ? 'Salem' : 'சேலம்' },
+          { id: 'tiruchirappalli', name: language === 'en' ? 'Tiruchirappalli' : 'திருச்சிராப்பள்ளி' }
+        ]);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchData();
+  }, [language]);
 
   const handleFilterChange = (key, value) => {
     const newFilters = { ...localFilters, [key]: value };
@@ -170,7 +213,6 @@ const FilterPanel = ({ filters, onFiltersChange, isOpen, onToggle }) => {
       </div>
 
       
-
       {/* Active Filters Summary */}
       <div className="pt-4 border-t border-border/30">
         <div className="flex items-center space-x-2 mb-3">
@@ -188,14 +230,7 @@ const FilterPanel = ({ filters, onFiltersChange, isOpen, onToggle }) => {
               {parties.find(p => p.id === localFilters?.party)?.name}
             </div>
           )}
-          {localFilters?.constituency !== 'all' && (
-            <div className="px-3 py-1 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 rounded-full text-xs font-medium">
-              {constituencies.find(c => c.id === localFilters?.constituency)?.name}
-            </div>
-          )}
-          <div className="px-3 py-1 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded-full text-xs font-medium">
-            {localFilters?.turnoutRange?.[0]}% - {localFilters?.turnoutRange?.[1]}%
-          </div>
+          
         </div>
       </div>
     </div>

@@ -6,3 +6,9 @@ package-lock.json
 .vscode/
 .idea/
 vite.config.*s.*
+
+# Environment variables (contains sensitive API keys)
+.env
+.env.local
+.env.production
+.env.development

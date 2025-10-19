@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Header from '../../components/ui/Header';
-import QuickStatsCard from './components/QuickStatsCard';
+import EnhancedQuickStatsCard from './components/EnhancedQuickStatsCard';
 import InteractiveTimeline from './components/InteractiveTimeline';
 import FilterPanel from './components/FilterPanel';
 import FeaturedInsights from './components/FeaturedInsights';
@@ -10,6 +10,7 @@ import Icon from '../../components/AppIcon';
 import Button from '../../components/ui/Button';
 import { electionService } from '../../services/electionService';
 import { useLanguage } from '../../contexts/LanguageContext';
+import CMPoll from '../../components/CMPoll/CMPoll';
 
 const HistoricalTimelineDashboard = () => {
   const navigate = useNavigate();
@@ -292,6 +293,46 @@ const HistoricalTimelineDashboard = () => {
 
           {/* Enhanced Timeline and Content */}
           <div className="lg:col-span-3 space-y-10">
+            {/* Quick Stats Cards - Enhanced UI */}
+            {dashboardStats && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                {quickStats.map((stat, index) => (
+                  <EnhancedQuickStatsCard 
+                    key={index}
+                    stat={stat}
+                    index={index}
+                    language={language}
+                  />
+                ))}
+              </div>
+            )}
+
+            {/* Loading State for Quick Stats */}
+            {loading && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+                {[1, 2, 3, 4].map((i) => (
+                  <div key={i} className="bg-gradient-to-br from-card via-card/95 to-card/90 border border-border/50 rounded-2xl p-6 animate-pulse overflow-hidden relative">
+                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-primary/5 to-transparent animate-shimmer"></div>
+                    <div className="relative z-10 space-y-4">
+                      <div className="flex items-center justify-between">
+                        <div className="w-12 h-12 bg-gradient-to-br from-muted/50 to-muted/30 rounded-xl"></div>
+                        <div className="h-6 w-16 bg-muted/40 rounded-full"></div>
+                      </div>
+                      <div className="h-8 bg-muted/40 rounded-lg w-3/4"></div>
+                      <div className="h-4 bg-muted/40 rounded-lg w-1/2"></div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* CM Candidate Poll - New Feature */}
+            {!loading && (
+              <div className="mb-10">
+                <CMPoll />
+              </div>
+            )}
+
             {/* Interactive Timeline */}
             {loading ? (
               <div className="bg-gradient-to-br from-card via-card/95 to-card/90 border border-border/50 rounded-2xl p-10 animate-pulse overflow-hidden relative">

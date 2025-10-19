@@ -1,24 +1,46 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Input from '../../../components/ui/Input';
 import Select from '../../../components/ui/Select';
 import Button from '../../../components/ui/Button';
-
+import { electionService } from '../../../services/electionService';
 
 const SearchFilters = ({ filters, onFiltersChange, onClearFilters, language }) => {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [parties, setParties] = useState([]);
+
+  // Fetch parties from the database
+  useEffect(() => {
+    const fetchParties = async () => {
+      try {
+        const partyData = await electionService.getParties();
+        setParties(partyData || []);
+      } catch (error) {
+        console.error('Error fetching parties:', error);
+        // Fallback to static data if fetch fails
+        setParties([
+          { short_name: 'DMK', name_en: 'Dravida Munnetra Kazhagam' },
+          { short_name: 'AIADMK', name_en: 'All India Anna Dravida Munnetra Kazhagam' },
+          { short_name: 'INC', name_en: 'Indian National Congress' },
+          { short_name: 'BJP', name_en: 'Bharatiya Janata Party' },
+          { short_name: 'PMK', name_en: 'Pattali Makkal Katchi' },
+          { short_name: 'MDMK', name_en: 'Marumalarchi Dravida Munnetra Kazhagam' },
+          { short_name: 'VCK', name_en: 'Viduthalai Chiruthaigal Katchi' },
+          { short_name: 'DMDK', name_en: 'Desiya Murpokku Dravida Kazhagam' },
+          { short_name: 'TVK', name_en: 'Tamilaga Vettri Kazhagam' },
+          { short_name: 'NTK', name_en: 'Naam Tamilar Katchi' }
+        ]);
+      }
+    };
+
+    fetchParties();
+  }, []);
 
   const partyOptions = [
     { value: '', label: language === 'en' ? 'All Parties' : 'அனைத்து கட்சிகள்' },
-    { value: 'DMK', label: 'DMK - Dravida Munnetra Kazhagam' },
-    { value: 'AIADMK', label: 'AIADMK - All India Anna Dravida Munnetra Kazhagam' },
-    { value: 'INC', label: 'INC - Indian National Congress' },
-    { value: 'BJP', label: 'BJP - Bharatiya Janata Party' },
-    { value: 'PMK', label: 'PMK - Pattali Makkal Katchi' },
-    { value: 'MDMK', label: 'MDMK - Marumalarchi Dravida Munnetra Kazhagam' },
-    { value: 'VCK', label: 'VCK - Viduthalai Chiruthaigal Katchi' },
-    { value: 'DMDK', label: 'DMDK - Desiya Murpokku Dravida Kazhagam' },
-    { value: 'TVK', label: 'TVK - Tamilaga Vettri Kazhagam' },
-    { value: 'NTK', label: 'NTK - Naam Tamilar Katchi' }
+    ...parties.map(party => ({
+      value: party.short_name,
+      label: `${party.short_name} - ${party.name_en}`
+    }))
   ];
 
   const genderOptions = [

@@ -38,12 +38,12 @@ const CandidateProfileExplorer = () => {
     setLanguage(savedLanguage);
   }, []);
 
-  // Fetch candidates data (temporarily disable real-time to fix display issue)
+  // Fetch candidates data with complete election data
   const [candidates, setCandidates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Fetch candidates from Supabase
+  // Fetch candidates from Supabase with election data
   useEffect(() => {
     const fetchCandidates = async () => {
       try {
@@ -53,7 +53,7 @@ const CandidateProfileExplorer = () => {
           searchQuery: filters.search,
           party: filters.party
         };
-        const data = await electionService.getCandidates(searchFilters);
+        const data = await electionService.getCandidatesWithElectionData(searchFilters);
         setCandidates(data || []);
       } catch (err) {
         console.error('Failed to fetch candidates:', err);
@@ -66,38 +66,9 @@ const CandidateProfileExplorer = () => {
     fetchCandidates();
   }, [filters.search, filters.party]);
 
-  // Transform Supabase candidates to component format
-  const transformedCandidates = useMemo(() => {
-    if (!candidates || !Array.isArray(candidates)) return [];
-    return candidates.map(candidate => ({
-      id: candidate.id,
-      name: { 
-        en: candidate.name_en, 
-        ta: candidate.name_ta 
-      },
-      party: candidate.party?.short_name || 'Independent',
-      partySymbol: candidate.party?.symbol_url || 'https://images.pexels.com/photos/8828786/pexels-photo-8828786.jpeg',
-      photo: candidate.photo_url || 'https://images.pexels.com/photos/6077326/pexels-photo-6077326.jpeg',
-      age: candidate.age || 0,
-      gender: candidate.gender || 'O',
-      status: candidate.status === 'approved' ? 'Active' : 'Inactive',
-      education: candidate.education_en || 'Not specified',
-      profession: candidate.occupation_en || 'Not specified',
-      electionsContested: 1, // Default - would need election_results data for accurate count
-      victories: 0, // Default - would need election_results data for accurate count
-      politicalDebut: 2021, // Default
-      lastElectionYear: 2021, // Default
-      currentConstituency: { en: 'Not specified', ta: 'குறிப்பிடப்படவில்லை' },
-      biography: {
-        en: `${candidate.occupation_en || 'Politician'} representing ${candidate.party?.name_en || 'Independent'}.`,
-        ta: `${candidate.occupation_ta || 'அரசியல்வாதி'} ${candidate.party?.name_ta || 'சுயேச்சை'} சார்பில்.`
-      }
-    }));
-  }, [candidates]);
-
   // Filter and sort candidates
   const filteredAndSortedCandidates = useMemo(() => {
-    let filtered = transformedCandidates?.filter(candidate => {
+    let filtered = candidates?.filter(candidate => {
       const matchesSearch = !filters?.search || 
         candidate?.name?.en?.toLowerCase()?.includes(filters?.search?.toLowerCase()) ||
         candidate?.name?.ta?.includes(filters?.search) ||
@@ -163,7 +134,7 @@ const CandidateProfileExplorer = () => {
     });
 
     return filtered;
-  }, [transformedCandidates, filters, sortBy, sortOrder, language]);
+  }, [candidates, filters, sortBy, sortOrder, language]);
 
   // Pagination
   const totalPages = Math.ceil(filteredAndSortedCandidates?.length / itemsPerPage);
@@ -360,7 +331,7 @@ const CandidateProfileExplorer = () => {
                   <CandidateCard
                     key={candidate.id}
                     candidate={candidate}
-                    onClick={() => handleCandidateClick(candidate)}
+                    onViewProfile={() => handleCandidateClick(candidate)}
                     language={language}
                   />
                 ))}
@@ -368,7 +339,7 @@ const CandidateProfileExplorer = () => {
             ) : (
               <CandidateListView
                 candidates={paginatedCandidates}
-                onCandidateClick={handleCandidateClick}
+                onViewProfile={handleCandidateClick}
                 language={language}
               />
             )}

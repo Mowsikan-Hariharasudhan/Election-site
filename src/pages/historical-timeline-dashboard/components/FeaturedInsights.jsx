@@ -1,78 +1,111 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell } from 'recharts';
 import Icon from '../../../components/AppIcon';
 import { useLanguage } from '../../../contexts/LanguageContext';
+import { electionService } from '../../../services/electionService';
 
 const FeaturedInsights = ({ insights = [], loading = false }) => {
   const { language } = useLanguage();
   const [activeTab, setActiveTab] = useState('trends');
+  const [genderData, setGenderData] = useState([]);
+  const [turnoutData, setTurnoutData] = useState([]);
+  const [partyDominanceData, setPartyDominanceData] = useState([]);
+  const [milestones, setMilestones] = useState([]);
+  const [isLoading, setIsLoading] = useState(false);
 
-  const genderData = [
-    { year: '1952', male: 95, female: 5 },
-    { year: '1967', male: 92, female: 8 },
-    { year: '1977', male: 88, female: 12 },
-    { year: '1989', male: 85, female: 15 },
-    { year: '2001', male: 82, female: 18 },
-    { year: '2011', male: 78, female: 22 },
-    { year: '2021', male: 75, female: 25 }
-  ];
+  // Fetch dynamic data when component mounts
+  useEffect(() => {
+    const fetchDynamicData = async () => {
+      setIsLoading(true);
+      try {
+        // Fetch gender representation data
+        const genderResponse = await electionService.getGenderRepresentationData();
+        setGenderData(genderResponse || []);
+        
+        // Fetch voter turnout data
+        const turnoutResponse = await electionService.getVoterTurnoutData();
+        setTurnoutData(turnoutResponse || []);
+        
+        // Fetch party dominance data
+        const partyDominanceResponse = await electionService.getPartyDominanceData();
+        setPartyDominanceData(partyDominanceResponse || []);
+        
+        // Set milestones data (this can be static or fetched from backend)
+        setMilestones([
+          {
+            year: '1967',
+            title: language === 'en' ? 'First DMK Victory' : 'முதல் திமுக வெற்றி',
+            description: language === 'en' ? 'DMK wins its first election, ending Congress dominance in Tamil Nadu' : 'திமுக தனது முதல் தேர்தலில் வெற்றி பெற்று, தமிழ்நாட்டில் காங்கிரஸ் ஆதிக்கத்தை முடிவுக்கு கொண்டு வந்தது',
+            icon: 'Trophy',
+            color: 'from-yellow-400 to-orange-500'
+          },
+          {
+            year: '1977',
+            title: language === 'en' ? 'AIADMK Formation' : 'அதிமுக உருவாக்கம்',
+            description: language === 'en' ? 'AIADMK formed and wins first election under MGR leadership' : 'எம்ஜிஆர் தலைமையில் அதிமுக உருவாக்கப்பட்டு முதல் தேர்தலில் வெற்றி',
+            icon: 'Star',
+            color: 'from-green-400 to-emerald-500'
+          },
+          {
+            year: '1989',
+            title: language === 'en' ? 'Highest Turnout' : 'அதிக வாக்குப்பதிவு',
+            description: language === 'en' ? 'Record voter turnout of 78.9% achieved in Tamil Nadu elections' : 'தமிழ்நாடு தேர்தலில் 78.9% என்ற சாதனை வாக்குப்பதிவு',
+            icon: 'TrendingUp',
+            color: 'from-blue-400 to-indigo-500'
+          },
+          {
+            year: '1991',
+            title: language === 'en' ? 'First Woman CM' : 'முதல் பெண் முதலமைச்சர்',
+            description: language === 'en' ? 'Jayalalithaa becomes the first woman Chief Minister of Tamil Nadu' : 'ஜெயலலிதா தமிழ்நாட்டின் முதல் பெண் முதலமைச்சராக ஆனார்',
+            icon: 'Crown',
+            color: 'from-purple-400 to-pink-500'
+          }
+        ]);
+      } catch (error) {
+        console.error('Error fetching dynamic data:', error);
+        // Fallback to static data in case of error
+        setGenderData([
+          { year: '1952', male: 95, female: 5 },
+          { year: '1967', male: 92, female: 8 },
+          { year: '1977', male: 88, female: 12 },
+          { year: '1989', male: 85, female: 15 },
+          { year: '2001', male: 82, female: 18 },
+          { year: '2011', male: 78, female: 22 },
+          { year: '2021', male: 75, female: 25 }
+        ]);
+        
+        setTurnoutData([
+          { year: '1952', turnout: 65.2 },
+          { year: '1957', turnout: 68.4 },
+          { year: '1962', turnout: 71.8 },
+          { year: '1967', turnout: 74.2 },
+          { year: '1971', turnout: 72.6 },
+          { year: '1977', turnout: 75.8 },
+          { year: '1980', turnout: 73.4 },
+          { year: '1984', turnout: 76.2 },
+          { year: '1989', turnout: 78.9 },
+          { year: '1991', turnout: 68.5 },
+          { year: '1996', turnout: 73.8 },
+          { year: '2001', turnout: 71.2 },
+          { year: '2006', turnout: 74.6 },
+          { year: '2011', turnout: 78.2 },
+          { year: '2016', turnout: 74.3 },
+          { year: '2021', turnout: 71.9 }
+        ]);
+        
+        setPartyDominanceData([
+          { name: 'DMK', value: 35, color: '#EF4444' },
+          { name: 'AIADMK', value: 32, color: '#10B981' },
+          { name: 'INC', value: 18, color: '#3B82F6' },
+          { name: 'Others', value: 15, color: '#64748B' }
+        ]);
+      } finally {
+        setIsLoading(false);
+      }
+    };
 
-  const turnoutData = [
-    { year: '1952', turnout: 65.2 },
-    { year: '1957', turnout: 68.4 },
-    { year: '1962', turnout: 71.8 },
-    { year: '1967', turnout: 74.2 },
-    { year: '1971', turnout: 72.6 },
-    { year: '1977', turnout: 75.8 },
-    { year: '1980', turnout: 73.4 },
-    { year: '1984', turnout: 76.2 },
-    { year: '1989', turnout: 78.9 },
-    { year: '1991', turnout: 68.5 },
-    { year: '1996', turnout: 73.8 },
-    { year: '2001', turnout: 71.2 },
-    { year: '2006', turnout: 74.6 },
-    { year: '2011', turnout: 78.2 },
-    { year: '2016', turnout: 74.3 },
-    { year: '2021', turnout: 71.9 }
-  ];
-
-  const partyDominanceData = [
-    { name: 'DMK', value: 35, color: '#EF4444' },
-    { name: 'AIADMK', value: 32, color: '#10B981' },
-    { name: 'INC', value: 18, color: '#3B82F6' },
-    { name: 'Others', value: 15, color: '#64748B' }
-  ];
-
-  const milestones = [
-    {
-      year: '1967',
-      title: language === 'en' ? 'First DMK Victory' : 'முதல் திமுக வெற்றி',
-      description: language === 'en' ? 'DMK wins its first election, ending Congress dominance in Tamil Nadu' : 'திமுக தனது முதல் தேர்தலில் வெற்றி பெற்று, தமிழ்நாட்டில் காங்கிரஸ் ஆதிக்கத்தை முடிவுக்கு கொண்டு வந்தது',
-      icon: 'Trophy',
-      color: 'from-yellow-400 to-orange-500'
-    },
-    {
-      year: '1977',
-      title: language === 'en' ? 'AIADMK Formation' : 'அதிமுக உருவாக்கம்',
-      description: language === 'en' ? 'AIADMK formed and wins first election under MGR leadership' : 'எம்ஜிஆர் தலைமையில் அதிமுக உருவாக்கப்பட்டு முதல் தேர்தலில் வெற்றி',
-      icon: 'Star',
-      color: 'from-green-400 to-emerald-500'
-    },
-    {
-      year: '1989',
-      title: language === 'en' ? 'Highest Turnout' : 'அதிக வாக்குப்பதிவு',
-      description: language === 'en' ? 'Record voter turnout of 78.9% achieved in Tamil Nadu elections' : 'தமிழ்நாடு தேர்தலில் 78.9% என்ற சாதனை வாக்குப்பதிவு',
-      icon: 'TrendingUp',
-      color: 'from-blue-400 to-indigo-500'
-    },
-    {
-      year: '1991',
-      title: language === 'en' ? 'First Woman CM' : 'முதல் பெண் முதலமைச்சர்',
-      description: language === 'en' ? 'Jayalalithaa becomes the first woman Chief Minister of Tamil Nadu' : 'ஜெயலலிதா தமிழ்நாட்டின் முதல் பெண் முதலமைச்சராக ஆனார்',
-      icon: 'Crown',
-      color: 'from-purple-400 to-pink-500'
-    }
-  ];
+    fetchDynamicData();
+  }, [language]);
 
   const tabs = [
     { id: 'trends', label: language === 'en' ? 'Trends' : 'போக்குகள்', icon: 'TrendingUp' },
@@ -147,7 +180,7 @@ const FeaturedInsights = ({ insights = [], loading = false }) => {
                 {language === 'en' ? 'Live Election Insights' : 'நேரலை தேர்தல் நுண்ணறிவுகள்'}
               </h3>
               <p className="text-sm text-muted-foreground">
-                {language === 'en' ? 'Real-time data and analysis' : 'நேரலை தரவு மற்றும் பகுப்पாய்வு'}
+                {language === 'en' ? 'Real-time data and analysis' : 'நேரலை தரவு மற்றும் பகுப்பாய்வு'}
               </p>
             </div>
           </div>
@@ -185,7 +218,7 @@ const FeaturedInsights = ({ insights = [], loading = false }) => {
       )}
 
       {/* Loading State */}
-      {loading && (
+      {(loading || isLoading) && (
         <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 border border-gray-200 dark:border-gray-700">
           <div className="animate-pulse space-y-4">
             <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded-lg w-1/3"></div>

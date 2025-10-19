@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Icon from '../../../components/AppIcon';
 import Button from '../../../components/ui/Button';
+import { electionService } from '../../../services/electionService';
 
 const AudioControls = ({ language }) => {
   const [isPlaying, setIsPlaying] = useState(false);
@@ -10,46 +11,108 @@ const AudioControls = ({ language }) => {
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [isMinimized, setIsMinimized] = useState(false);
+  const [tracks, setTracks] = useState([]);
+  const [isLoading, setIsLoading] = useState(false);
   const audioRef = useRef(null);
 
-  const tracks = [
-    {
-      id: 1,
-      title: language === 'en' ? 'DMK Victory Anthem' : 'திமுக வெற்றிப் பாடல்',
-      artist: language === 'en' ? 'Party Campaign Team' : 'கட்சி பிரச்சார குழு',
-      party: 'DMK',
-      duration: '3:45',
-      color: '#EF4444',
-      src: '#' // Mock audio source
-    },
-    {
-      id: 2,
-      title: language === 'en' ? 'AIADMK Theme Song' : 'அதிமுக கொடை பாடல்',
-      artist: language === 'en' ? 'Cultural Wing' : 'கலை பிரிவு',
-      party: 'AIADMK',
-      duration: '4:12',
-      color: '#10B981',
-      src: '#' // Mock audio source
-    },
-    {
-      id: 3,
-      title: language === 'en' ? 'Congress March' : 'காங்கிரஸ் அணிவகுப்பு',
-      artist: language === 'en' ? 'Youth Congress' : 'இளைஞர் காங்கிரஸ்',
-      party: 'INC',
-      duration: '2:58',
-      color: '#3B82F6',
-      src: '#' // Mock audio source
-    },
-    {
-      id: 4,
-      title: language === 'en' ? 'Unity Song' : 'ஒற்றுமை பாடல்',
-      artist: language === 'en' ? 'All Parties Collective' : 'அனைத்து கட்சிகள் கூட்டு',
-      party: 'ALL',
-      duration: '3:30',
-      color: '#8B5CF6',
-      src: '#' // Mock audio source
-    }
-  ];
+  // Fetch party theme data from backend
+  useEffect(() => {
+    const fetchPartyThemes = async () => {
+      setIsLoading(true);
+      try {
+        // Get unique party short names from elections data
+        const elections = await electionService.getElections();
+        const uniqueParties = [...new Set(elections.map(e => e.winning_party).filter(Boolean))];
+        
+        // Fetch theme data for these parties
+        const themes = await electionService.getPartyThemes(uniqueParties);
+        
+        // Transform themes to tracks format
+        const transformedTracks = themes.map((theme, index) => ({
+          id: theme.short_name || index,
+          title: language === 'en' ? theme.title_en : theme.title_ta,
+          artist: language === 'en' ? theme.artist_en : theme.artist_ta,
+          party: theme.short_name,
+          duration: theme.duration || '3:30',
+          color: getPartyColor(theme.short_name),
+          src: theme.audio_url || '#' // Use actual audio URL from backend
+        }));
+
+        // Add a default "Unity Song" track if no themes found
+        if (transformedTracks.length === 0) {
+          transformedTracks.push({
+            id: 'unity',
+            title: language === 'en' ? 'Unity Song' : 'ஒற்றுமை பாடல்',
+            artist: language === 'en' ? 'All Parties Collective' : 'அனைத்து கட்சிகள் கூட்டு',
+            party: 'ALL',
+            duration: '3:30',
+            color: '#8B5CF6',
+            src: '#'
+          });
+        }
+
+        setTracks(transformedTracks);
+      } catch (error) {
+        console.error('Error fetching party themes:', error);
+        // Fallback to static data in case of error
+        setTracks([
+          {
+            id: 1,
+            title: language === 'en' ? 'DMK Victory Anthem' : 'திமுக வெற்றிப் பாடல்',
+            artist: language === 'en' ? 'Party Campaign Team' : 'கட்சி பிரச்சார குழு',
+            party: 'DMK',
+            duration: '3:45',
+            color: '#EF4444',
+            src: '#' // Mock audio source
+          },
+          {
+            id: 2,
+            title: language === 'en' ? 'AIADMK Theme Song' : 'அதிமுக கொடை பாடல்',
+            artist: language === 'en' ? 'Cultural Wing' : 'கலை பிரிவு',
+            party: 'AIADMK',
+            duration: '4:12',
+            color: '#10B981',
+            src: '#' // Mock audio source
+          },
+          {
+            id: 3,
+            title: language === 'en' ? 'Congress March' : 'காங்கிரஸ் அணிவகுப்பு',
+            artist: language === 'en' ? 'Youth Congress' : 'இளைஞர் காங்கிரஸ்',
+            party: 'INC',
+            duration: '2:58',
+            color: '#3B82F6',
+            src: '#' // Mock audio source
+          },
+          {
+            id: 4,
+            title: language === 'en' ? 'Unity Song' : 'ஒற்றுமை பாடல்',
+            artist: language === 'en' ? 'All Parties Collective' : 'அனைத்து கட்சிகள் கூட்டு',
+            party: 'ALL',
+            duration: '3:30',
+            color: '#8B5CF6',
+            src: '#' // Mock audio source
+          }
+        ]);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchPartyThemes();
+  }, [language]);
+
+  const getPartyColor = (party) => {
+    const colors = {
+      'DMK': '#EF4444',
+      'AIADMK': '#10B981',
+      'INC': '#3B82F6',
+      'BJP': '#FF9933',
+      'CPI': '#FF0000',
+      'CPIM': '#CC0000',
+      'ALL': '#8B5CF6'
+    };
+    return colors?.[party] || '#64748B';
+  };
 
   const togglePlay = () => {
     if (isPlaying) {
@@ -98,7 +161,7 @@ const AudioControls = ({ language }) => {
     setCurrentTime(newTime);
   };
 
-  const currentTrackData = tracks[currentTrack];
+  const currentTrackData = tracks[currentTrack] || {};
   const progress = (currentTime / 225) * 100;
 
   return (

@@ -149,7 +149,13 @@ const Header = () => {
                 variant="ghost" 
                 size="sm" 
                 className="hidden sm:flex items-center space-x-2"
-                onClick={() => setIsMenuOpen(!isMenuOpen)}
+                onClick={() => {
+                   if (!user) {
+                     navigate('/authentication-registration');
+                   } else {
+                     setIsMenuOpen(!isMenuOpen);
+                   }
+                }}
               >
                 <Icon name="User" size={18} />
                 {user && (

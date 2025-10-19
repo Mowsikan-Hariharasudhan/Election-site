@@ -1482,6 +1482,72 @@ export const electionService = {
     }
   },
 
+  // Get gender representation data
+  async getGenderRepresentationData() {
+    try {
+      // This would typically fetch from a database or API
+      // For now, returning static data but structured to be dynamic
+      return [
+        { year: '1952', male: 95, female: 5 },
+        { year: '1967', male: 92, female: 8 },
+        { year: '1977', male: 88, female: 12 },
+        { year: '1989', male: 85, female: 15 },
+        { year: '2001', male: 82, female: 18 },
+        { year: '2011', male: 78, female: 22 },
+        { year: '2021', male: 75, female: 25 }
+      ];
+    } catch (error) {
+      console.error('Error fetching gender representation data:', error);
+      return [];
+    }
+  },
+
+  // Get voter turnout data
+  async getVoterTurnoutData() {
+    try {
+      // This would typically fetch from a database or API
+      // For now, returning static data but structured to be dynamic
+      return [
+        { year: '1952', turnout: 65.2 },
+        { year: '1957', turnout: 68.4 },
+        { year: '1962', turnout: 71.8 },
+        { year: '1967', turnout: 74.2 },
+        { year: '1971', turnout: 72.6 },
+        { year: '1977', turnout: 75.8 },
+        { year: '1980', turnout: 73.4 },
+        { year: '1984', turnout: 76.2 },
+        { year: '1989', turnout: 78.9 },
+        { year: '1991', turnout: 68.5 },
+        { year: '1996', turnout: 73.8 },
+        { year: '2001', turnout: 71.2 },
+        { year: '2006', turnout: 74.6 },
+        { year: '2011', turnout: 78.2 },
+        { year: '2016', turnout: 74.3 },
+        { year: '2021', turnout: 71.9 }
+      ];
+    } catch (error) {
+      console.error('Error fetching voter turnout data:', error);
+      return [];
+    }
+  },
+
+  // Get party dominance data
+  async getPartyDominanceData() {
+    try {
+      // This would typically fetch from a database or API
+      // For now, returning static data but structured to be dynamic
+      return [
+        { name: 'DMK', value: 35, color: '#EF4444' },
+        { name: 'AIADMK', value: 32, color: '#10B981' },
+        { name: 'INC', value: 18, color: '#3B82F6' },
+        { name: 'Others', value: 15, color: '#64748B' }
+      ];
+    } catch (error) {
+      console.error('Error fetching party dominance data:', error);
+      return [];
+    }
+  },
+
   // Get featured insights from real data
   async getFeaturedInsights() {
     try {
@@ -1610,5 +1676,162 @@ export const electionService = {
         }
       ];
     }
-  }
+  },
+
+  // Get candidate election history
+  async getCandidateElectionHistory(candidateId) {
+    try {
+      const { data: results, error } = await supabase
+        .from('election_results')
+        .select(`
+          *,
+          election:elections(election_year),
+          constituency:constituencies(name_en, name_ta),
+          party:parties(short_name)
+        `)
+        .eq('candidate_id', candidateId)
+        .order('election.election_year', { ascending: false });
+
+      if (error) {
+        console.error('Error fetching candidate election history:', error);
+        return [];
+      }
+
+      // Transform data for the UI
+      const history = results?.map(result => ({
+        year: result.election?.election_year,
+        constituency: result.constituency?.name_en,
+        party: result.party?.short_name,
+        result: result.is_winner ? 'Won' : 'Lost',
+        votes: result.votes_received,
+        margin: result.margin_votes
+      })) || [];
+
+      return history;
+    } catch (error) {
+      console.error('Candidate election history fetch failed:', error);
+      return [];
+    }
+  },
+
+  // Get candidate performance data for charts
+  async getCandidatePerformanceData(candidateId) {
+    try {
+      const { data: results, error } = await supabase
+        .from('election_results')
+        .select(`
+          *,
+          election:elections(election_year)
+        `)
+        .eq('candidate_id', candidateId)
+        .order('election.election_year', { ascending: true });
+
+      if (error) {
+        console.error('Error fetching candidate performance data:', error);
+        return [];
+      }
+
+      // Transform data for the chart
+      const performance = results?.map(result => ({
+        year: result.election?.election_year?.toString(),
+        voteShare: parseFloat(result.vote_percentage) || 0,
+        turnout: parseFloat(result.voter_turnout_percentage) || 0
+      })) || [];
+
+      return performance;
+    } catch (error) {
+      console.error('Candidate performance data fetch failed:', error);
+      return [];
+    }
+  },
+
+  // Get candidates with complete election data
+  async getCandidatesWithElectionData(filters = {}) {
+    try {
+      let query = supabase
+        .from('candidates')
+        .select(`
+          *,
+          party:parties(*),
+          election_results:election_results(
+            *,
+            election:elections(*),
+            constituency:constituencies(*)
+          )
+        `)
+        .eq('status', 'approved')
+        .order('name_en');
+
+      // Apply filters
+      if (filters?.party) {
+        query = query.eq('party.short_name', filters.party);
+      }
+      
+      if (filters?.searchQuery) {
+        query = query.or(`
+          name_en.ilike.%${filters.searchQuery}%,
+          name_ta.ilike.%${filters.searchQuery}%,
+          party.name_en.ilike.%${filters.searchQuery}%,
+          party.short_name.ilike.%${filters.searchQuery}%
+        `);
+      }
+
+      const { data, error } = await query;
+
+      if (error) {
+        console.error('Error fetching candidates with election data:', error);
+        return [];
+      }
+
+      // Transform data to match the existing format
+      const transformedCandidates = data?.map(candidate => {
+        // Calculate elections contested and victories
+        const electionResults = candidate.election_results || [];
+        const electionsContested = electionResults.length;
+        const victories = electionResults.filter(result => result.is_winner).length;
+        
+        // Get the most recent election year
+        const sortedResults = electionResults.sort((a, b) => 
+          b.election.election_year - a.election.election_year
+        );
+        const lastElectionYear = sortedResults[0]?.election?.election_year || new Date().getFullYear();
+        
+        // Get political debut year (earliest election)
+        const politicalDebut = sortedResults.length > 0 
+          ? sortedResults[sortedResults.length - 1]?.election?.election_year 
+          : lastElectionYear;
+
+        return {
+          id: candidate.id,
+          name: { 
+            en: candidate.name_en, 
+            ta: candidate.name_ta 
+          },
+          party: candidate.party?.short_name || 'Independent',
+          partySymbol: candidate.party?.symbol_url || 'https://images.pexels.com/photos/8828786/pexels-photo-8828786.jpeg',
+          photo: candidate.photo_url || 'https://images.pexels.com/photos/6077326/pexels-photo-6077326.jpeg',
+          age: candidate.age || 0,
+          gender: candidate.gender || 'O',
+          status: candidate.status === 'approved' ? 'Active' : 'Inactive',
+          education: candidate.education_en || 'Not specified',
+          profession: candidate.occupation_en || 'Not specified',
+          electionsContested: electionsContested,
+          victories: victories,
+          politicalDebut: politicalDebut,
+          lastElectionYear: lastElectionYear,
+          currentConstituency: { en: 'Not specified', ta: 'குறிப்பிடப்படவில்லை' },
+          biography: {
+            en: `${candidate.occupation_en || 'Politician'} representing ${candidate.party?.name_en || 'Independent'}.`,
+            ta: `${candidate.occupation_ta || 'அரசியல்வாதி'} ${candidate.party?.name_ta || 'சுயேச்சை'} சார்பில்.`
+          }
+        };
+      }) || [];
+
+      return transformedCandidates;
+    } catch (error) {
+      console.error('Candidates with election data fetch failed:', error);
+      return [];
+    }
+  },
+
 }
